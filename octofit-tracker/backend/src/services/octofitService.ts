@@ -40,6 +40,9 @@ export async function createActivity(input: unknown) {
   if (!user || !team) {
     throw Object.assign(new Error('Activity references a missing user or team'), { status: 404 });
   }
+  if (!user.team || user.team.toString() !== team._id.toString()) {
+    throw Object.assign(new Error('User does not belong to the specified team'), { status: 400 });
+  }
 
   return Activity.create({
     user: user._id,
@@ -98,6 +101,11 @@ export async function createTeam(input: unknown) {
     members: uniqueMemberIds,
   });
 
+  await Team.updateMany(
+    { _id: { $ne: team._id }, members: { $in: uniqueMemberIds } },
+    { $pull: { members: { $in: uniqueMemberIds } } },
+  );
+
   await User.updateMany(
     { _id: { $in: uniqueMemberIds } },
     { $set: { team: team._id } },
@@ -154,6 +162,8 @@ export async function suggestWorkouts(userEmail: string) {
   }
 
   const activities = await Activity.find({ user: user._id })
+    .sort({ occurredAt: -1 })
+    .limit(10)
     .select('type')
     .lean();
 
