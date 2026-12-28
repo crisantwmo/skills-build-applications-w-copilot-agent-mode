@@ -30,20 +30,28 @@ OctoFit Tracker is a three-tier application for a school fitness program. The st
 
 Record your plan here before editing code.
 
-- Presentation tier decision:
-- Logic tier decision:
-- Data tier decision:
-- Activity tracking approach:
-- Team management approach:
-- Leaderboard approach:
-- Workout suggestions approach:
+- Presentation tier decision: Keep React routes responsible for presentation and use a shared API client for `/api` requests. Render explicit loading, empty, accessible error, and success states for Activities, Teams, Leaderboard, and Workout suggestions. Use relative `/api` paths so Vite continues to proxy to the Express API.
+- Logic tier decision: Implement Express routes and small services in `octofit-tracker/backend/src` against the API contract, returning deliberate 4xx responses for invalid IDs or missing resources rather than allowing Mongoose cast errors to become 500 responses.
+- Data tier decision: Define Mongoose schemas and seed data for users, teams, activities, and the fields needed by leaderboard and workout recommendations. Mongoose document IDs remain the source of truth for relationships.
+- Activity tracking approach: Implement validated activity creation and listing first. POST data will store `user`, `team`, `type`, `minutes`, computed `points`, and `occurredAt`; validate `userId` and `teamId` before creating a document.
+- Team management approach: Implement team listing and creation next. Require a team name, preserve submitted `name` and `mascot`, and retain members through the team model.
+- Leaderboard approach: Aggregate activity points by team, sort highest total points first, and return `teamName`, `totalPoints`, and a 1-based `rank`.
+- Workout suggestions approach: Match the requested email to the seeded user, derive the first suggestion from the user's goal or recent activities, include a clear reason, and return a deliberate 4xx when the user does not exist.
 
 ## Test plan
 
 Record the commands you run and what each failure means.
 
 - Data-tier command: `npm run test:data --prefix octofit-tracker/backend`
+  - Start here after implementing Mongoose models and seed data.
+  - Baseline: Data contract: 4 failed, 1 passed.
 - API command: `npm run test:api --prefix octofit-tracker/backend`
+  - Run after the data tier passes, when implementing routes and services for activities, teams, leaderboard, and workouts.
+  - Baseline: API contract: 4 failed.
 - Frontend command: `npm test --prefix octofit-tracker/frontend`
+  - Run after the API contract is usable.
+  - Baseline: Frontend contract: 15 failed.
 - Backend build command: `npm run build --prefix octofit-tracker/backend`
+  - Run after API and data behavior pass to check TypeScript and build integration.
 - Frontend build command: `npm run build --prefix octofit-tracker/frontend`
+  - Run after frontend contract tests pass to check React and Vite integration.
